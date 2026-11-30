@@ -2,12 +2,15 @@
   "name": "onyx-bot-trading",
   "version": "1.0.0",
   "private": true,
-  "description": "ONYX: simulador de bot de trading cripto 24/7 (paper trading)",
+  "description": "ONYX: simulador de bots de trading 24/7 (paper trading) y laboratorio de estrategias",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node engine/run.js",
-    "test": "node engine/test/simulate.js"
+    "test": "node engine/test/simulate.js && node engine/lab/test.js",
+    "lab": "node engine/lab/run.js"
   },
   "dependencies": {
     "web-push": "^3.6.7"

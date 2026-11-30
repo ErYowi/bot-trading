@@ -20,3 +20,24 @@ export const paperExchange = {
     return { eur: gross - fee, price: fill, fee };
   },
 };
+
+// Exchange simulado con costes a medida: comisión en % + comisión fija por orden + deslizamiento.
+// Ej.: acciones en un bróker tipo Trade Republic → { pct: 0, fixed: 1, slip: 0.0005 }.
+export function makePaperExchange({ pct = FEE_RATE, fixed = 0, slip = SLIPPAGE } = {}) {
+  return {
+    name: 'paper-custom',
+    live: false,
+    buy({ eur, price }) {
+      const fill = price * (1 + slip);
+      const fee = eur * pct + fixed;
+      const qty = Math.max(0, eur - fee) / fill;
+      return { qty, price: fill, fee };
+    },
+    sell({ qty, price }) {
+      const fill = price * (1 - slip);
+      const gross = qty * fill;
+      const fee = gross * pct + fixed;
+      return { eur: gross - fee, price: fill, fee };
+    },
+  };
+}

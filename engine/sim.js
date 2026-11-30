@@ -4,9 +4,13 @@ import {
   MAX_TRADES_KEPT, MAX_JOURNAL, MAX_EQUITY_POINTS, FEE_RATE, SLIPPAGE,
 } from './config.js';
 import { signalsAt, score, explainEntry, learn } from './strategy.js';
-import { paperExchange } from './exchanges/paper.js';
+import { paperExchange, makePaperExchange } from './exchanges/paper.js';
 
 const exchange = paperExchange; // aquí se cambiaría por el exchange real en el futuro
+// El laboratorio puede dar a cada bot sus propios costes (p. ej. 1 € por orden en acciones).
+const exchangeFor = (bot) => (bot.costs ? makePaperExchange(bot.costs) : exchange);
+// Marco temporal de un bot: el del laboratorio (diario) o el de su perfil de riesgo.
+const tfOfBot = (bot) => bot.tf || RISK[bot.risk].timeframe || CANDLE_SECONDS;
 
 export function createBot(cfg, t, market) {
   const risk = RISK[cfg.risk] ? cfg.risk : 'equilibrado';
@@ -35,6 +39,11 @@ export function createBot(cfg, t, market) {
     equityHistory: [[t, capital, capital]],
     journal: [{ t, type: 'inicio', text: `Bot creado con ${capital.toFixed(2)} € · ${STRATEGIES[strat].label} · riesgo ${risk}.` }],
     totalFees: 0,
+    // Opciones del laboratorio (los bots en directo no las usan)
+    ...(cfg.tf ? { tf: cfg.tf } : {}),
+    ...(cfg.posPct ? { posPct: cfg.posPct } : {}),
+    ...(cfg.costs ? { costs: cfg.costs } : {}),
+    ...(cfg.volNorm ? { volNorm: true } : {}),
   };
 }
 
@@ -57,7 +66,7 @@ export function equityOf(bot, market, t) {
 }
 
 function closePosition(bot, p, rawPrice, t, reason, events) {
-  const fill = exchange.sell({ coin: p.coin, qty: p.qty, price: rawPrice });
+  const fill = exchangeFor(bot).sell({ coin: p.coin, qty: p.qty, price: rawPrice });
   bot.cash += fill.eur;
   bot.totalFees += fill.fee;
   const pnl = fill.eur - p.cost;
@@ -79,7 +88,7 @@ function closePosition(bot, p, rawPrice, t, reason, events) {
   };
   bot.positions = bot.positions.filter((x) => x !== p);
   bot.cooldown = bot.cooldown || {};
-  bot.cooldown[p.coin] = t + (RISK[bot.risk].cooldownCandles ?? 8) * (RISK[bot.risk].timeframe || CANDLE_SECONDS); // pausa antes de volver a esa moneda
+  bot.cooldown[p.coin] = t + (RISK[bot.risk].cooldownCandles ?? 8) * tfOfBot(bot); // pausa antes de volver a esa moneda
   bot.trades.push(trade);
   bot.tradeCount = (bot.tradeCount || 0) + 1;
   if (bot.trades.length > MAX_TRADES_KEPT) bot.trades.splice(0, bot.trades.length - MAX_TRADES_KEPT);
@@ -91,7 +100,7 @@ function closePosition(bot, p, rawPrice, t, reason, events) {
 // Avanza un bot una vela (t = inicio de la vela de 15 min que acaba de cerrar).
 export function stepBot(bot, market, t, events) {
   const R = RISK[bot.risk];
-  const TF = R.timeframe || CANDLE_SECONDS;
+  const TF = tfOfBot(bot);
 
   // 1) Gestionar posiciones abiertas con el máximo/mínimo de la vela
   for (const p of [...bot.positions]) {
@@ -117,7 +126,7 @@ export function stepBot(bot, market, t, events) {
       const trail = p.peak - R.stopATR * 0.75 * atr;
       if (trail > p.stop) p.stop = Math.max(trail, p.entry * (1 + 2 * (FEE_RATE + SLIPPAGE)));
     }
-    const sig = (t - p.entryTime) / TF >= (R.minHoldCandles ?? 4) ? signalsAt(m.candles, m.ind, i) : null;
+    const sig = (t - p.entryTime) / TF >= (R.minHoldCandles ?? 4) ? signalsAt(m.candles, m.ind, i, bot.volNorm) : null;
     if (sig) {
       const sc = score(bot.weights, sig);
       if (sc < -bot.threshold) {
@@ -140,7 +149,7 @@ export function stepBot(bot, market, t, events) {
     const m = market[coin];
     const i = m?.index.get(t);
     if (i == null) continue;
-    const sig = signalsAt(m.candles, m.ind, i);
+    const sig = signalsAt(m.candles, m.ind, i, bot.volNorm);
     if (!sig) continue;
     // Filtro de calidad: varias señales tienen que estar de acuerdo
     const agree = Object.values(sig.s).filter((v) => v > 0.2).length;
@@ -157,9 +166,9 @@ export function stepBot(bot, market, t, events) {
     candidates.sort((a, b) => b.sc - a.sc);
     for (const c of candidates.slice(0, slots)) {
       const equity = equityOf(bot, market, t);
-      const eur = Math.min(bot.cash, equity * R.positionPct);
+      const eur = Math.min(bot.cash, equity * (bot.posPct ?? R.positionPct));
       if (eur < MIN_ORDER_EUR) break;
-      const fill = exchange.buy({ coin: c.coin, eur, price: c.price });
+      const fill = exchangeFor(bot).buy({ coin: c.coin, eur, price: c.price });
       bot.cash -= eur;
       bot.totalFees += fill.fee;
       const reason = explainEntry(c.coin, c.sig, c.sc, bot.threshold, c.trust);

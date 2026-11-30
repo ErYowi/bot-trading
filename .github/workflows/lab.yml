@@ -1,0 +1,54 @@
+name: ONYX laboratorio
+
+on:
+  schedule:
+    - cron: "23 22 * * *"   # una vez al día, después del cierre de la bolsa de EE. UU.
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ["engine/lab/**", "engine/sim.js", "engine/strategy.js", "engine/indicators.js", ".github/workflows/lab.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: onyx-lab
+  cancel-in-progress: false
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Recuperar el laboratorio anterior (fecha de inicio del directo e historial)
+        run: |
+          mkdir -p data
+          if git fetch --depth=1 origin lab 2>/dev/null; then
+            git show FETCH_HEAD:lab.json > data/lab.json 2>/dev/null || rm -f data/lab.json
+            git show FETCH_HEAD:lab-history.json > data/lab-history.json 2>/dev/null || rm -f data/lab-history.json
+          else
+            echo "Primer laboratorio"
+          fi
+
+      - name: Ejecutar el laboratorio
+        run: node engine/lab/run.js
+
+      - name: Publicar resultados en la rama lab
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/lab && cp data/lab.json data/lab-detail.json data/lab-history.json /tmp/lab/
+          cd /tmp/lab
+          git init -q -b lab
+          git -c user.name="onyx-bot" -c user.email="onyx-bot@users.noreply.github.com" add .
+          git -c user.name="onyx-bot" -c user.email="onyx-bot@users.noreply.github.com" commit -qm "laboratorio $(date -u +%FT%TZ)"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" lab
