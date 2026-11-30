@@ -36,6 +36,22 @@
       return r.json();
     }
 
+    // Archivos del laboratorio (rama "lab"): lab.json, lab-detail.json, lab-history.json
+    async function getLab(file = 'lab.json') {
+      if (token) {
+        const r = await fetch(`${API}/repos/${owner}/${repo}/contents/${file}?ref=lab&t=${Date.now()}`, {
+          headers: headers({ Accept: 'application/vnd.github.raw+json' }),
+          cache: 'no-store',
+        });
+        if (r.ok) return r.json();
+        if (r.status === 404) return null;
+      }
+      const r = await fetch(`https://raw.githubusercontent.com/${owner}/${repo}/lab/${file}?t=${Math.floor(Date.now() / 300000)}`, { cache: 'no-store' });
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error(`No se pudo leer el laboratorio (HTTP ${r.status})`);
+      return r.json();
+    }
+
     async function getFile(path) {
       const r = await fetch(`${API}/repos/${owner}/${repo}/contents/${path}?ref=main&t=${Date.now()}`, { headers: headers(), cache: 'no-store' });
       if (r.status === 404) return { data: null, sha: null };
@@ -76,14 +92,14 @@
     }
 
     // Lanza un ciclo del motor ahora (necesita permiso Actions: Read and write)
-    async function dispatch() {
-      const r = await fetch(`${API}/repos/${owner}/${repo}/actions/workflows/bot.yml/dispatches`, {
+    async function dispatch(workflow = 'bot.yml') {
+      const r = await fetch(`${API}/repos/${owner}/${repo}/actions/workflows/${workflow}/dispatches`, {
         method: 'POST', headers: headers({ 'Content-Type': 'application/json' }), body: JSON.stringify({ ref: 'main' }),
       });
       if (r.status !== 204) throw new Error(r.status === 403 || r.status === 404 ? 'El token necesita el permiso "Actions: Read and write".' : errorText(r.status));
     }
 
-    return { getState, getFile, putFile, update, check, dispatch };
+    return { getState, getLab, getFile, putFile, update, check, dispatch };
   }
 
   function errorText(status) {

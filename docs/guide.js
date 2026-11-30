@@ -113,8 +113,46 @@ window.GUIDE = {
       html: `<p>En iPhone necesitan iOS 16.4 o superior y que abras ONYX desde el icono de la pantalla de inicio. Pulsa Activar y acepta el permiso.</p>
       <p>Puedes elegir si avisar de compras, de ventas o de ambas.</p>`,
     },
+    lab: {
+      title: 'Qué es el laboratorio',
+      html: `<p>Un banco de pruebas con <b>cientos de bots</b>: cada combinación de estrategia, riesgo y mercado (cripto, acciones, índices, oro y plata y forex). Cada uno pasa por <b>hasta 5 años de velas diarias</b> reales, con comisiones, y se compara con comprar y mantener lo mismo.</p>
+      <p>Se vuelve a ejecutar solo una vez al día. Sirve para descubrir qué estrategias funcionan en qué mercados <b>antes</b> de arriesgar dinero, y para probar cualquier bot que encuentres por ahí.</p>`,
+    },
+    labperiodos: {
+      title: 'Entrenamiento, prueba y directo',
+      html: `<p><b>Entrenamiento:</b> el pasado lejano. Aquí es fácil quedar bien.</p>
+      <p><b>Prueba:</b> los 2 años antes de arrancar el laboratorio. Si un bot solo gana en el entrenamiento, seguramente se "aprendió de memoria" el pasado.</p>
+      <p><b>Directo:</b> lo que pase desde el día en que arrancó. Ningún bot lo ha podido ver de antemano: es la prueba de verdad, y necesita meses. Si se cambia el código de las estrategias, el directo vuelve a empezar.</p>`,
+    },
+    labsuerte: {
+      title: 'El listón de la suerte',
+      html: `<p>Si pruebas 300 bots, alguno ganará por pura casualidad. Para detectarlo, el laboratorio hace operar a 40 <b>bots al azar</b> en cada mercado (compran y venden sin motivo).</p>
+      <p>El listón es lo que consigue el mejor 10 % de esos bots al azar. Un bot que no lo supera no ha demostrado nada.</p>`,
+    },
+    labveredictos: {
+      title: 'Candidato, prometedor, defensivo…',
+      html: `<p><b>Candidato:</b> gana dinero en la prueba y gana a comprar y mantener en entrenamiento y prueba, con al menos 3 operaciones, y supera el listón de la suerte.</p>
+      <p><b>En duda:</b> era candidato, pero en directo va perdiendo contra el mercado.</p>
+      <p><b>Prometedor:</b> gana en la prueba, pero falla en algo más.</p>
+      <p><b>Defensivo:</b> gana menos que el mercado pero cae menos de la mitad. No es para hacerse rico, es para sufrir menos.</p>
+      <p><b>Descartado:</b> en la prueba no gana a comprar y mantener.</p>
+      <p>Incluso un candidato necesita meses de directo antes de poner un euro real.</p>`,
+    },
+    labreglas: {
+      title: 'Reglas clásicas',
+      html: `<p>Además de los bots con IA adaptativa y señales, el laboratorio prueba 4 estrategias famosas que no aprenden: <b>cruce de medias 50/200</b>, <b>rebote en tendencia con RSI 2</b>, <b>ruptura de 20 días</b> y <b>momentum de 6 meses</b>.</p>
+      <p>Sirven de vara de medir: si una "IA" no gana a una regla de una línea, no aporta nada.</p>`,
+    },
+    labcostes: {
+      title: 'Comisiones del laboratorio',
+      html: `<p><b>Cripto:</b> 0,1 % por orden más 0,05 % de deslizamiento, como un exchange tipo Binance o Kraken.</p>
+      <p><b>Acciones, índices, oro y plata:</b> 1 € fijo por orden, como un bróker tipo Trade Republic. Con poco dinero esa comisión pesa mucho: con 100 € es un 1 % por orden.</p>
+      <p><b>Forex:</b> un 0,02 % de diferencial y sin apalancamiento. Ojo: en la vida real el forex para particulares suele ser con CFD apalancados, mucho más arriesgados.</p>
+      <p>No incluye impuestos ni dividendos.</p>`,
+    },
   },
   context: {
+    lab: ['lab', 'labperiodos', 'labsuerte', 'labveredictos', 'labreglas', 'labcostes'],
     inicio: ['inicio', 'cuando', 'vsbtc'],
     bots: ['bots', 'cuando', 'riesgos', 'estrategias', 'ranking', 'plantillas'],
     bot: ['radar', 'cuando', 'estadisticas', 'posiciones', 'aprendizaje', 'senales'],

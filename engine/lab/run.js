@@ -38,7 +38,8 @@ function verdictOf(p, luck) {
   const beatsTest = test.excess > 0 && test.trades >= MIN_TRADES;
   const beatsTrain = !train || train.excess > 0;
   const beatsLuck = luck == null || test.excess > luck;
-  if (beatsTest && beatsTrain && beatsLuck) return live && live.excess < 0 ? 'en-duda' : 'candidato';
+  // Candidato = gana dinero de verdad (no solo "pierde menos que el mercado") y además gana al mercado.
+  if (beatsTest && beatsTrain && beatsLuck && test.ret > 0) return live && live.excess < 0 ? 'en-duda' : 'candidato';
   if (beatsTest) return 'prometedor';
   if (test.ret > 0 && test.benchDd > 0 && test.dd < test.benchDd * 0.5) return 'defensivo';
   return 'descartado';
